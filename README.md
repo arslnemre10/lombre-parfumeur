@@ -24,7 +24,7 @@ Sitenin teması bir güneş tutulmasından esinlenmiştir: koyu mor gökyüzü, 
 
 **Yönetici hesabı (test amaçlı):** `admin@ombre.com` / `admin123`
 
-4). Özellikler
+3). Özellikler
 
 Müşteri tarafı
 - Ana sayfa: hareketli tutulma banner'ı, slogan, kategori filtresi
@@ -49,15 +49,15 @@ Tasarım ve animasyonlar
 
 
 | Tablo | Açıklama |
-|---|---|
-| `users` | Kayıtlı kullanıcılar ve yönetici hesabı |
-| `categories` | Tutulma, Gölge, Gece Yarısı, Şafak |
-| `products` | Parfümler (ad, notalar, fiyat, stok, görsel, hikâye) |
-| `orders` | Verilen siparişler (kim, toplam tutar, adres, tarih) |
-| `order_items` | Her siparişin içindeki ürünler ve adetleri |
+ 
+`users` | Kayıtlı kullanıcılar ve yönetici hesabı |
+`categories` | Tutulma, Gölge, Gece Yarısı, Şafak |
+`products` | Parfümler (ad, notalar, fiyat, stok, görsel, hikâye) |
+`orders` | Verilen siparişler (kim, toplam tutar, adres, tarih) |
+`order_items` | Her siparişin içindeki ürünler ve adetleri |
 
 
-7). Ürün Koleksiyonu
+4). Ürün Koleksiyonu
 
 | Kategori | Parfümler |
 |---|---|
@@ -66,7 +66,7 @@ Tasarım ve animasyonlar
 | **Gece Yarısı** | The Midnight Prince, Encens Minuit, Lune Obscure |
 | **Şafak** | Aube Mystique, Rose Crépuscule, Cendre d'Or |
 
-8). Geliştirme Süreci
+5). Geliştirme Süreci
 
 Proje, **Emre Sefa Arslan** yönetiminde, yapay zekâ asistanı **Claude (Anthropic)** ile birlikte geliştirilmiştir. Fikir, marka, tema, içerik ve tasarım kararları Emre'ye, yazılım dizileri ise Claude ile ortak çalışmaya aittir. Süreç şu sırayla ilerlemiştir:
 
@@ -85,7 +85,6 @@ Proje, **Emre Sefa Arslan** yönetiminde, yapay zekâ asistanı **Claude (Anthro
 | 11 | Gökyüzü: yıldızlar, kayan yıldızlar, kuyruklu yıldız | Emre | Claude |
 | 12 | Ouija tahtasından esinlenen güneş ve ay figürleri | Emre | Claude |
 | 13 | Hakkımızda ve Vizyonlarımız sayfası, slogan ve imza | Emre | Claude |
-| 14 | Veritabanını inceleme (DB Browser for SQLite) ve değişiklikler | Emre | Emre / Claude |
 
 **Emre'nin yaptıkları:** Fikir ve marka kimliği, tema ve renk kararları, ürün isimleri ve kategoriler, parfüm görselleri, her özelliğin istenmesi ve yönlendirilmesi, sitenin test edilip geri bildirim verilmesi, ortamın kurulması ve çalıştırılması.
 
