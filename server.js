@@ -55,7 +55,7 @@ for (const [name, [img, story]] of Object.entries(extra)) setExtra.run(img, stor
 
 const app = express();
 app.use(express.json());
-app.use(session({ secret: 'ombre-gizli-anahtar', resave: false, saveUninitialized: false }));
+app.use(session({ secret: process.env.SESSION_SECRET || 'ombre-gizli-anahtar', resave: false, saveUninitialized: false }));
 app.use(express.static('public'));
 
 const fail = (code, msg) => { throw { code, msg }; };
@@ -135,4 +135,5 @@ app.get('/api/orders', h(req => {
   return orders.map(o => ({ ...o, items: db.prepare('SELECT oi.qty, oi.price, p.name FROM order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?').all(o.id) }));
 }));
 
-app.listen(3000, () => console.log("L'Ombre Parfumeur çalışıyor: http://localhost:3000"));
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log("L'Ombre Parfumeur çalışıyor, port: " + PORT));
