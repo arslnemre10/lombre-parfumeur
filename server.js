@@ -1,10 +1,11 @@
-// L'Ombre Parfumeur - Express + SQLite (Node'un yerleşik node:sqlite modülü)
+// L'Ombre Parfumeur - Express + SQLite (better-sqlite3)
 const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
-const { DatabaseSync } = require('node:sqlite');
+const crypto = require('crypto');
+const Database = require('better-sqlite3');
 
-const db = new DatabaseSync('ombre.db');
+const db = new Database('ombre.db');
 db.exec(`
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, email TEXT UNIQUE, password TEXT, is_admin INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
@@ -27,7 +28,19 @@ if (!db.prepare('SELECT COUNT(*) n FROM categories').get().n) {
     const id = Number(cat.run(c).lastInsertRowid);
     list.forEach(p => prd.run(id, ...p));
   }
-  db.prepare('INSERT INTO users(name,email,password,is_admin) VALUES(?,?,?,1)').run('Yönetici', 'admin@ombre.com', bcrypt.hashSync('admin123', 10));
+}
+
+// ---- Yönetici hesabı: şifre koda yazılmaz, ADMIN_PASSWORD ortam değişkeninden gelir ----
+const ADMIN_EMAIL = 'admin@ombre.com';
+const adminRow = db.prepare('SELECT id, password FROM users WHERE email=?').get(ADMIN_EMAIL);
+if (process.env.ADMIN_PASSWORD) {
+  const hash = bcrypt.hashSync(process.env.ADMIN_PASSWORD, 10);
+  if (adminRow) db.prepare('UPDATE users SET password=?, is_admin=1 WHERE id=?').run(hash, adminRow.id);
+  else db.prepare('INSERT INTO users(name,email,password,is_admin) VALUES(?,?,?,1)').run('Yönetici', ADMIN_EMAIL, hash);
+} else if (!adminRow) {
+  const generated = crypto.randomBytes(6).toString('hex');
+  db.prepare('INSERT INTO users(name,email,password,is_admin) VALUES(?,?,?,1)').run('Yönetici', ADMIN_EMAIL, bcrypt.hashSync(generated, 10));
+  console.log('Yönetici hesabı oluşturuldu: ' + ADMIN_EMAIL + ' / ' + generated + '  (şifre sadece şimdi gösterilir; kalıcı şifre için ADMIN_PASSWORD kullan)');
 }
 
 // ---- Ürün görselleri ve hikâyeleri (eski veritabanlarına da otomatik eklenir) ----
@@ -55,7 +68,10 @@ for (const [name, [img, story]] of Object.entries(extra)) setExtra.run(img, stor
 
 const app = express();
 app.use(express.json());
-app.use(session({ secret: process.env.SESSION_SECRET || 'ombre-gizli-anahtar', resave: false, saveUninitialized: false }));
+// Oturum anahtarı koda yazılmaz: SESSION_SECRET yoksa her açılışta rastgele üretilir
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+if (!process.env.SESSION_SECRET) console.log('Bilgi: SESSION_SECRET ayarlı değil, bu açılış için rastgele anahtar kullanılıyor (sunucu yeniden başlayınca oturumlar kapanır).');
+app.use(session({ secret: SESSION_SECRET, resave: false, saveUninitialized: false, cookie: { httpOnly: true, sameSite: 'lax' } }));
 app.use(express.static('public'));
 
 const fail = (code, msg) => { throw { code, msg }; };
@@ -94,10 +110,13 @@ app.get('/api/products/:id', h(req =>
   db.prepare('SELECT p.*, c.name cat FROM products p JOIN categories c ON c.id=p.category_id WHERE p.id=?').get(req.params.id) || fail(404, 'Ürün bulunamadı.')));
 app.post('/api/products', h(req => {
   admin(req);
-  const { category_id, name, notes, price, stock, color } = req.body;
+  const { category_id, name, notes, price, stock, color, image, story } = req.body;
   if (!name || !(price > 0)) fail(400, 'İsim ve geçerli fiyat gerekli.');
-  db.prepare('INSERT INTO products(category_id,name,notes,price,stock,color) VALUES(?,?,?,?,?,?)')
-    .run(Number(category_id), name, notes || '', Number(price), Number(stock) || 0, color || '#6d28d9');
+  const img = String(image || '').trim();
+  const imgOk = !img || (/^img\/[\w\-./]+$/.test(img) && !img.includes('..')) || /^https?:\/\/[^\s"'<>]+$/.test(img);
+  if (!imgOk) fail(400, 'Görsel "img/dosya.jpg" biçiminde ya da https:// ile başlayan bir adres olmalı.');
+  db.prepare('INSERT INTO products(category_id,name,notes,price,stock,color,image,story) VALUES(?,?,?,?,?,?,?,?)')
+    .run(Number(category_id), name, notes || '', Number(price), Number(stock) || 0, color || '#6d28d9', img || null, String(story || '').trim().slice(0, 1500) || null);
 }));
 app.delete('/api/products/:id', h(req => {
   admin(req);
