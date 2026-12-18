@@ -21,7 +21,7 @@ const card = p => `<div class="card"><a href="#/p/${p.id}">${p.image ? `<div cla
 async function home() {
   const cats = await api('categories');
   app.innerHTML = `<section class="hero" id="hero"><canvas></canvas><div class="rays r1"></div><div class="rays r2"></div><div class="corona"></div><div class="moon"></div><div class="ring"><div class="gem"></div></div>
-  <div class="txt"><div class="ttl">L’Ombre Parfumeur</div><div class="line"></div><div class="by">by Emre Arslan</div></div></section>
+  <div class="txt"><div class="ttl">L’ombre</div><div class="line"></div><div class="by">by Emre Arslan</div></div></section>
   <section class="slogan"><span class="sl l1">We don't make parfums,</span><span class="sl l2">We create the art of fragrances</span><span class="sl sig">Emre Arslan</span></section>
   <div class="bar"><div id="chips"><button data-c="0" class="on">Tümü</button>${cats.map(c => `<button data-c="${c.id}">${esc(c.name)}</button>`).join('')}</div></div><div id="grid" class="grid"></div>`;
   initHero();
@@ -100,8 +100,9 @@ async function adminView() {
   if (!me?.is_admin) { location.hash = '#/'; return; }
   const [cats, prods, ords] = await Promise.all([api('categories'), api('products'), api('orders')]);
   app.innerHTML = `<h2>Yönetim Paneli</h2><form id="f" class="adm"><select name="category_id">${cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
-  <input name="name" placeholder="Ürün adı" required><input name="notes" placeholder="Notalar"><input name="price" type="number" step="0.01" placeholder="Fiyat" required>
+  <input name="name" placeholder="Ürün adı" required><input name="notes" placeholder="Notalar"><input name="image" placeholder="Görsel (img/dosya.jpg)"><textarea name="story" rows="2" placeholder="Hikâye / esinlenme yazısı"></textarea><input name="price" type="number" step="0.01" placeholder="Fiyat" required>
   <input name="stock" type="number" placeholder="Stok"><input name="color" type="color" value="#6d28d9"><button>Ürün Ekle</button></form>
+  <p class="mut" style="margin:0 0 20px;font-size:.9rem">Görsel için <code>public/img</code> klasörüne koyduğun dosyanın adını (örn. <code>img/yeni.jpg</code>) ya da <code>https://</code> ile başlayan bir adres yaz. Boş bırakırsan şişe çizimi görünür.</p>
   ${prods.map(p => `<div class="row"><span>${esc(p.name)} <small class="mut">(${esc(p.cat)}, stok ${p.stock})</small></span><span>${tl(p.price)} <button onclick="del(${p.id})">Sil</button></span></div>`).join('')}
   <h2>Tüm Siparişler</h2>${orderList(ords)}`;
   $('#f').onsubmit = async e => { e.preventDefault(); try { await api('products', 'POST', Object.fromEntries(new FormData(e.target))); adminView(); } catch (x) { alert(x); } };
