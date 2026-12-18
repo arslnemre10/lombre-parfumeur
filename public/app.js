@@ -20,9 +20,7 @@ const card = p => `<div class="card"><a href="#/p/${p.id}">${p.image ? `<div cla
 
 async function home() {
   const cats = await api('categories');
-  app.innerHTML = `<section class="hero" id="hero"><canvas></canvas><div class="rays r1"></div><div class="rays r2"></div><div class="corona"></div><div class="moon"></div><div class="ring"><div class="gem"></div></div>
-  <div class="txt"><div class="ttl">L’ombre</div><div class="line"></div><div class="by">by Emre Arslan</div></div></section>
-  <section class="slogan"><span class="sl l1">We don't make parfums,</span><span class="sl l2">We create the art of fragrances</span><span class="sl sig">Emre Arslan</span></section>
+  app.innerHTML = `<a class="campaign" href="#/gece-yarisi" title="Gece Yarısı serisine git"><img src="img/kampanya.jpg" alt="Gece Yarısı serisinde 2 alana 1 bedava"></a>
   <div class="bar"><div id="chips"><button data-c="0" class="on">Tümü</button>${cats.map(c => `<button data-c="${c.id}">${esc(c.name)}</button>`).join('')}</div></div><div id="grid" class="grid"></div>`;
   initHero();
   let c = 0;
@@ -30,6 +28,13 @@ async function home() {
   loadProducts = load;
   $('#chips').onclick = e => { if (!e.target.dataset.c) return; c = e.target.dataset.c; document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', b === e.target)); load(); };
   load();
+}
+async function geceView() {
+  const cat = (await api('categories')).find(c => c.name === 'Gece Yarısı');
+  const list = cat ? await api('products?cat=' + cat.id + '&q=') : [];
+  app.innerHTML = `<section class="gece"><h1>Gece Yarısı</h1><p class="gece-sub">Serisinde 2 alana 1 bedava</p><div class="gece-line"></div></section>
+  <div id="grid" class="grid">${list.map(card).join('') || '<p>Bu seride ürün bulunamadı.</p>'}</div>
+  <p style="text-align:center;margin-top:24px"><a href="#/">← Tüm koleksiyon</a></p>`;
 }
 async function detail(id) {
   const p = await api('products/' + id);
@@ -113,7 +118,7 @@ async function route() {
   loadProducts = null; app.classList.remove('flush'); scrollTo(0, 0);
   const [, r, a] = location.hash.split('/');
   try {
-    if (r === 'p') await detail(a); else if (r === 'cart') cartView(); else if (r === 'about') aboutView(); else if (r === 'login') authView(false);
+    if (r === 'p') await detail(a); else if (r === 'gece-yarisi') await geceView(); else if (r === 'cart') cartView(); else if (r === 'about') aboutView(); else if (r === 'login') authView(false);
     else if (r === 'register') authView(true); else if (r === 'orders') await orders(); else if (r === 'admin') await adminView(); else await home();
   } catch (e) { app.innerHTML = '<p>' + esc(e) + '</p>'; }
 }
