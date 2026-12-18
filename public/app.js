@@ -140,3 +140,89 @@ $('#q').addEventListener('input', () => {
   if (loadProducts) { loadProducts(); const g = $('#grid'); if (g.getBoundingClientRect().top > innerHeight * 0.6) g.scrollIntoView({ behavior: 'smooth' }); }
   else location.hash = '#/';
 });
+
+// ===== Gizli ekran: aya 5 kez art arda tıklayınca açılır =====
+(function () {
+  const moon = document.querySelector('.fig-moon');
+  if (!moon) return;
+  let clicks = 0, timer = null, ov = null, raf = 0, onKey = null;
+  moon.addEventListener('click', () => {
+    if (ov) return;
+    clicks++;
+    clearTimeout(timer);
+    timer = setTimeout(() => { clicks = 0; }, 1500);   // tıklamalar arası en fazla 1,5 sn
+    if (clicks >= 5) { clicks = 0; openSecret(); }
+  });
+
+  function openSecret() {
+    ov = document.createElement('div');
+    ov.className = 'secret';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = '<canvas></canvas><button class="secret-x" aria-label="Kapat">×</button>' +
+      '<div class="secret-box"><p class="secret-txt">Bu siteye girdiyseniz,<br>kalbime de girmişsiniz demektir</p>' +
+      '<svg class="secret-face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="rgba(232,184,74,.12)" stroke="#e8b84a" stroke-width="3"/>' +
+      '<circle cx="35" cy="40" r="5" fill="#e8b84a"/><circle cx="65" cy="40" r="5" fill="#e8b84a"/>' +
+      '<path d="M27 58q23 26 46 0" fill="none" stroke="#e8b84a" stroke-width="4" stroke-linecap="round"/></svg></div>';
+    document.body.appendChild(ov);
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => ov.classList.add('on'));
+    ov.addEventListener('click', close);
+    onKey = e => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', onKey);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) fireworks(ov.querySelector('canvas'));
+  }
+
+  function close() {
+    if (!ov) return;
+    cancelAnimationFrame(raf);
+    removeEventListener('keydown', onKey);
+    const o = ov; ov = null;
+    o.classList.remove('on');
+    setTimeout(() => o.remove(), 400);
+    document.body.style.overflow = '';
+  }
+
+  // Havai fişek: yükselen fişekler patlayıp renkli kıvılcımlara dönüşür
+  function fireworks(cv) {
+    const ctx = cv.getContext('2d'), d = Math.min(devicePixelRatio || 1, 2);
+    let W = 0, H = 0, rockets = [], sparks = [], next = 0, last = performance.now();
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const HUES = [40, 28, 330, 285, 200, 50];
+    function size() { W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    size(); addEventListener('resize', size);
+    function launch() {
+      rockets.push({ x: rnd(W * 0.15, W * 0.85), y: H + 10, ty: rnd(H * 0.12, H * 0.5), vy: -rnd(520, 760), hue: HUES[(Math.random() * HUES.length) | 0] });
+    }
+    function explode(r) {
+      const n = (rnd(60, 100)) | 0, big = Math.random() < 0.3;
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI * 2 * i / n + rnd(-0.05, 0.05), s = rnd(60, big ? 340 : 240);
+        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: rnd(1.0, 1.9), hue: r.hue + rnd(-14, 14) });
+      }
+    }
+    launch(); launch();
+    function frame(t) {
+      if (!cv.isConnected) return;
+      const dt = Math.min((t - last) / 1000, 0.05); last = t; next -= dt;
+      if (next <= 0) { launch(); if (Math.random() < 0.4) launch(); next = rnd(0.35, 0.8); }
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0, 0, W, H);   // iz bırakma efekti
+      ctx.globalCompositeOperation = 'lighter';
+      for (const r of rockets) {
+        r.y += r.vy * dt; r.vy *= 0.992;
+        ctx.fillStyle = 'hsl(' + r.hue + ',100%,78%)'; ctx.beginPath(); ctx.arc(r.x, r.y, 2.2, 0, 6.283); ctx.fill();
+        if (r.y <= r.ty || r.vy > -90) { r.dead = true; explode(r); }
+      }
+      rockets = rockets.filter(r => !r.dead);
+      for (const s of sparks) {
+        s.vx *= 0.985; s.vy = s.vy * 0.985 + 110 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life += dt;
+        const a = Math.max(0, 1 - s.life / s.max);
+        ctx.fillStyle = 'hsla(' + s.hue + ',100%,' + (55 + 25 * a) + '%,' + a + ')';
+        ctx.beginPath(); ctx.arc(s.x, s.y, 1.2 + 1.6 * a, 0, 6.283); ctx.fill();
+      }
+      sparks = sparks.filter(s => s.life < s.max);
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+})();
